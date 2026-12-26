@@ -133,4 +133,127 @@ align-items: flex-start;
 }
 
 }
+
+
+/* =====================================
+   GALLERY RESPONSIVENESS
+===================================== */
+
+
+/* TABLET */
+
+@media (max-width: 900px) {
+
+    .gallery-grid {
+
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+
+        grid-auto-rows: 130px;
+
+        gap: 15px;
+
+    }
+
+}
+
+
+/* MOBILE */
+
+@media (max-width: 600px) {
+
+    .gallery-header {
+
+        align-items: start;
+
+        flex-direction: column;
+
+    }
+
+    .gallery-title h2 {
+
+        font-size: 29px;
+
+    }
+
+    .gallery-toolbar {
+
+        align-items: start;
+
+        gap: 15px;
+
+        flex-direction: column;
+
+    }
+
+    .gallery-grid {
+
+        grid-template-columns: 1fr 1fr;
+
+        grid-auto-rows: 130px;
+
+        gap: 10px;
+
+    }
+
+    .gallery-card.tall {
+
+        grid-row: span 3;
+
+    }
+
+    .gallery-card.normal {
+
+        grid-row: span 2;
+
+    }
+
+    .gallery-overlay {
+
+        opacity: 1;
+
+        padding: 10px;
+
+        background: linear-gradient(
+            transparent 10%,
+            rgba(0,0,0,0.8)
+        );
+
+    }
+
+    .image-details {
+
+        transform: none;
+
+    }
+
+    .image-details h3 {
+
+        font-size: 15px;
+
+    }
+
+    .image-details p {
+
+        display: none;
+
+    }
+
+    .image-category {
+
+        font-size: 9px;
+
+        padding: 4px 7px;
+
+    }
+
+    .gallery-card-footer {
+
+        display: none;
+
+    }
+
+}
+
+
+
 </CodeBlock>
