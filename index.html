@@ -207,6 +207,18 @@ View all collections ↗
 
     </div>
 
+    <!--Search Bar--> 
+
+    <div class="search-container">
+    <input
+        type="text"
+        id="searchInput"
+        placeholder="Search images..."
+    >
+
+    <button id="searchBtn">Search</button>
+    </div>
+
 
     <!-- Gallery Toolbar -->
 
@@ -233,6 +245,29 @@ View all collections ↗
 
 
     <!-- Dynamic Gallery -->
+
+    <div class="gallery-toolbar">
+
+    <input
+        type="text"
+        id="searchInput"
+        placeholder="Search photographs..."
+    >
+
+    <select id="categoryFilter">
+        <option value="All">All Categories</option>
+        <option value="Nature">Nature</option>
+        <option value="Architecture">Architecture</option>
+        <option value="Travel">Travel</option>
+        <option value="People">People</option>
+        <option value="Animals">Animals</option>
+        <option value="Technology">Technology</option>
+        <option value="Food">Food</option>
+    </select>
+
+    <button id="clearFilters">Clear Filters</button>
+
+    </div>
 
     <div class="gallery-grid" id="galleryGrid">
 
@@ -309,6 +344,7 @@ ImageVerse
 <script src="js/data.js"></script>
 <script src="js/main.js"></script>
 <script src="js/gallery.js"></script>
+<script src="js/filter.js"></script>
 
 </body>
 </html>
