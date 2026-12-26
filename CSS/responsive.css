@@ -1,0 +1,136 @@
+<CodeBlock language="css" editable>
+/* =================================
+   TABLET
+================================= */
+
+
+@media (max-width: 900px) {
+
+.hero {
+grid-template-columns: 1fr;
+gap: 40px;
+}
+
+.hero-image {
+height: 420px;
+}
+
+.collection-grid {
+grid-template-columns: repeat(2, 1fr);
+}
+
+.gallery-grid {
+grid-template-columns: repeat(2, 1fr);
+}
+
+}
+
+/* =================================
+MOBILE
+================================= */
+
+@media (max-width: 600px) {
+
+.section-padding {
+padding-block: 65px;
+}
+
+.navbar {
+min-height: 68px;
+}
+
+.logo {
+font-size: 21px;
+}
+
+.nav-links {
+display: none;
+position: absolute;
+top: 68px;
+left: 0;
+width: 100%;
+padding: 25px;
+background: var(--surface);
+flex-direction: column;
+gap: 20px;
+border-bottom: 1px solid var(--border);
+}
+
+.nav-links.show {
+display: flex;
+}
+
+.nav-button {
+display: none;
+}
+
+.menu-toggle {
+display: block;
+}
+
+.hero {
+padding-top: 55px;
+}
+
+.hero h1 {
+font-size: 48px;
+letter-spacing: -2px;
+}
+
+.hero-image {
+height: 340px;
+}
+
+.hero-stats {
+gap: 20px;
+}
+
+.hero-stats h3 {
+font-size: 21px;
+}
+
+.hero-stats span {
+font-size: 10px;
+}
+
+.collection-grid {
+grid-template-columns: 1fr 1fr;
+gap: 12px;
+}
+
+.collection-card {
+height: 210px;
+}
+
+.collection-info {
+left: 12px;
+bottom: 12px;
+}
+
+.collection-info h3 {
+font-size: 18px;
+}
+
+.gallery-grid {
+grid-template-columns: 1fr;
+}
+
+.gallery-card img {
+height: 280px;
+}
+
+.section-heading {
+align-items: start;
+}
+
+.section-heading h2 {
+font-size: 28px;
+}
+
+.footer-content {
+flex-direction: column;
+align-items: flex-start;
+}
+
+}
+</CodeBlock>
