@@ -9,6 +9,8 @@ const zoomInBtn = document.getElementById("zoomIn");
 const zoomOutBtn = document.getElementById("zoomOut");
 const fullscreenBtn = document.getElementById("fullscreenLightbox");
 const downloadBtn = document.getElementById("downloadImage");
+const shareBtn = document.getElementById("shareImage");
+const copyLinkBtn = document.getElementById("copyImageLink");
 const gallery = document.getElementById("gallery");
 
 let currentIndex = 0;
@@ -27,12 +29,83 @@ function getGalleryImages() {
 function updateLightbox() {
     const selectedImage = lightboxImages[currentIndex];
     const card = selectedImage.closest(".gallery-card");
-    lightboxImage.src = selectedImage.currentSrc || selectedImage.src;
+    const sourceUrl = selectedImage.dataset.sourceUrl || selectedImage.currentSrc || selectedImage.src;
+    lightboxImage.dataset.sourceUrl = sourceUrl;
+    delete lightboxImage.dataset.fallbackApplied;
+    lightboxImage.src = selectedImage.dataset.fallbackApplied ? selectedImage.src : sourceUrl;
     lightboxImage.alt = selectedImage.alt;
     lightboxTitle.textContent = card?.querySelector("h3")?.textContent || selectedImage.alt || "Untitled Image";
     imageCounter.textContent = `${currentIndex + 1} / ${lightboxImages.length}`;
     lightboxImage.style.transform = "scale(1)";
     zoomLevel = 1;
+}
+
+lightboxImage.addEventListener("error", () => {
+    if (lightboxImage.dataset.fallbackApplied) return;
+    lightboxImage.dataset.fallbackApplied = "true";
+    lightboxImage.alt = `${lightboxTitle.textContent || "Photograph"} (image unavailable)`;
+    lightboxImage.src = imageFallbackData(lightboxTitle.textContent);
+    window.showToast?.("This image could not load. Showing a placeholder instead.", "error");
+});
+
+function getSelectedImageUrl() {
+    return lightboxImages[currentIndex]?.dataset.sourceUrl
+        || lightboxImages[currentIndex]?.currentSrc
+        || lightboxImages[currentIndex]?.src
+        || "";
+}
+
+async function copyText(text) {
+    if (navigator.clipboard?.writeText && window.isSecureContext) {
+        await navigator.clipboard.writeText(text);
+        return;
+    }
+
+    const temporaryInput = document.createElement("textarea");
+    temporaryInput.value = text;
+    temporaryInput.setAttribute("readonly", "");
+    temporaryInput.style.position = "fixed";
+    temporaryInput.style.opacity = "0";
+    document.body.appendChild(temporaryInput);
+    temporaryInput.select();
+    const didCopy = document.execCommand("copy");
+    temporaryInput.remove();
+    if (!didCopy) throw new Error("Clipboard access is unavailable");
+}
+
+async function copyImageLink() {
+    try {
+        await copyText(getSelectedImageUrl());
+        window.showToast?.("Image link copied to clipboard.", "success");
+    } catch {
+        window.showToast?.("Could not copy the image link. Check clipboard permissions.", "error");
+    }
+}
+
+async function shareImage() {
+    const shareData = {
+        title: lightboxTitle.textContent || "ImageVerse photograph",
+        text: `View ${lightboxTitle.textContent || "this photograph"}`,
+        url: getSelectedImageUrl()
+    };
+
+    if (!navigator.share) {
+        try {
+            await copyText(shareData.url);
+            window.showToast?.("Sharing is unavailable here, so the image link was copied.", "success");
+        } catch {
+            window.showToast?.("Could not share or copy the image link.", "error");
+        }
+        return;
+    }
+
+    try {
+        await navigator.share(shareData);
+        window.showToast?.("Image shared.", "success");
+    } catch (error) {
+        if (error.name === "AbortError") return;
+        window.showToast?.("Could not share the image. Try copying its link.", "error");
+    }
 }
 
 function openLightbox(index) {
@@ -121,7 +194,7 @@ async function downloadImage() {
         .normalize("NFKD")
         .replace(/[^\w-]+/g, "-")
         .replace(/^-+|-+$/g, "") || "image";
-    const imageUrl = selectedImage.currentSrc || selectedImage.src;
+    const imageUrl = selectedImage.dataset.sourceUrl || selectedImage.currentSrc || selectedImage.src;
     downloadBtn.disabled = true;
     downloadBtn.textContent = "Preparing…";
 
@@ -136,6 +209,7 @@ async function downloadImage() {
         link.click();
         link.remove();
         window.setTimeout(() => URL.revokeObjectURL(blobUrl), 1000);
+        window.showToast?.("Image download started.", "success");
     } catch {
         const link = document.createElement("a");
         link.href = imageUrl;
@@ -145,6 +219,7 @@ async function downloadImage() {
         document.body.appendChild(link);
         link.click();
         link.remove();
+        window.showToast?.("Opened the image link. Use your browser to save it.", "info");
     } finally {
         downloadBtn.disabled = false;
         downloadBtn.textContent = "⇩ Download";
@@ -175,6 +250,8 @@ zoomInBtn.addEventListener("click", zoomIn);
 zoomOutBtn.addEventListener("click", zoomOut);
 fullscreenBtn.addEventListener("click", toggleFullscreen);
 downloadBtn.addEventListener("click", downloadImage);
+shareBtn.addEventListener("click", shareImage);
+copyLinkBtn.addEventListener("click", copyImageLink);
 document.addEventListener("fullscreenchange", updateFullscreenButton);
 
 lightbox.addEventListener("dblclick", event => {

@@ -18,6 +18,15 @@ const loadMoreButton = document.getElementById("loadMoreBtn");
 const loadingElement = document.getElementById("galleryLoading");
 const sortSelect = document.getElementById("sortImages");
 const favoritesToggle = document.getElementById("favoritesToggle");
+let isLoadingImages = false;
+
+function imageFallbackData(title) {
+    const safeTitle = String(title || "Image unavailable")
+        .replace(/[&<>"']/g, character => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", "\"": "&quot;", "'": "&apos;" })[character])
+        .slice(0, 34);
+    const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 640"><rect width="960" height="640" fill="#e7e4dc"/><circle cx="780" cy="105" r="190" fill="#d9defd"/><path d="M0 520 250 270l170 165 160-210 380 300v115H0z" fill="#a9b3e9"/><path d="m0 560 260-200 190 160 170-150 340 230v40H0z" fill="#7588db"/><text x="48" y="570" fill="#22283a" font-family="Arial,sans-serif" font-size="26" font-weight="700">IMAGE UNAVAILABLE</text><text x="48" y="608" fill="#4a5064" font-family="Arial,sans-serif" font-size="20">${safeTitle}</text></svg>`;
+    return `data:image/svg+xml;charset=UTF-8,${encodeURIComponent(svg)}`;
+}
 
 function updateFavoriteCount() {
     if (favoritesToggle) {
@@ -36,6 +45,8 @@ function toggleFavorite(imageId) {
         // Favorites remain usable for this session if storage is unavailable.
     }
     updateFavoriteCount();
+    const imageTitle = images.find(image => image.id === imageId)?.title || "Photograph";
+    window.showToast?.(`${wasSaved ? "Removed from saved" : "Saved"}: ${imageTitle}`, "success");
 
     if (favoritesOnly) {
         applyFilters();
@@ -68,8 +79,15 @@ function createImageCard(image, index) {
     card.setAttribute("aria-label", `Open ${image.title}`);
 
     const img = document.createElement("img");
+    img.dataset.sourceUrl = image.image;
     img.addEventListener("load", () => card.classList.add("image-loaded"), { once: true });
-    img.addEventListener("error", () => card.classList.add("image-loaded"), { once: true });
+    img.addEventListener("error", () => {
+        card.classList.add("image-loaded", "image-error");
+        if (img.dataset.fallbackApplied) return;
+        img.dataset.fallbackApplied = "true";
+        img.alt = `${image.title} (image unavailable)`;
+        img.src = imageFallbackData(image.title);
+    });
     img.src = image.image;
     img.alt = image.title;
     img.loading = "lazy";
@@ -130,6 +148,8 @@ function renderGallery() {
 }
 
 function loadMoreImages() {
+    if (isLoadingImages || visibleCount >= currentImages.length) return;
+    isLoadingImages = true;
     loadMoreButton.disabled = true;
     loadingElement.classList.add("active");
     window.setTimeout(() => {
@@ -137,6 +157,7 @@ function loadMoreImages() {
         renderGallery();
         loadingElement.classList.remove("active");
         loadMoreButton.disabled = false;
+        isLoadingImages = false;
     }, 240);
 }
 
@@ -164,4 +185,13 @@ galleryElement.addEventListener("click", event => {
 
 loadMoreButton.addEventListener("click", loadMoreImages);
 sortSelect.addEventListener("change", event => sortImages(event.target.value));
+
+const loadMoreSentinel = document.getElementById("loadMoreSentinel");
+if ("IntersectionObserver" in window) {
+    const infiniteScrollObserver = new IntersectionObserver(entries => {
+        if (entries.some(entry => entry.isIntersecting) && !loadMoreButton.hidden) loadMoreImages();
+    }, { rootMargin: "320px 0px", threshold: 0 });
+    infiniteScrollObserver.observe(loadMoreSentinel);
+}
+
 renderGallery();

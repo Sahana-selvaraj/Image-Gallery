@@ -1,6 +1,41 @@
 const themeToggle = document.getElementById("themeToggle");
 const menuToggle = document.getElementById("menuToggle");
 const navLinks = document.getElementById("navLinks");
+const toastElement = document.getElementById("toast");
+const backToTopButton = document.getElementById("backToTop");
+let toastTimer = null;
+
+function showToast(message, kind = "info") {
+    toastElement.textContent = message;
+    toastElement.dataset.kind = kind;
+    toastElement.classList.add("visible");
+    window.clearTimeout(toastTimer);
+    toastTimer = window.setTimeout(() => toastElement.classList.remove("visible"), 2800);
+}
+
+window.showToast = showToast;
+
+function updateBackToTop() {
+    const visible = window.scrollY > 520;
+    backToTopButton.classList.toggle("visible", visible);
+    backToTopButton.setAttribute("aria-hidden", String(!visible));
+    backToTopButton.tabIndex = visible ? 0 : -1;
+}
+
+let scrollUpdatePending = false;
+window.addEventListener("scroll", () => {
+    if (scrollUpdatePending) return;
+    scrollUpdatePending = true;
+    window.requestAnimationFrame(() => {
+        updateBackToTop();
+        scrollUpdatePending = false;
+    });
+}, { passive: true });
+
+backToTopButton.addEventListener("click", () => {
+    window.scrollTo({ top: 0, behavior: "smooth" });
+});
+updateBackToTop();
 
 function setTheme(theme, persist = true) {
     const isDark = theme === "dark";

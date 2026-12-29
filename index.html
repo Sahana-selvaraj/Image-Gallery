@@ -280,7 +280,7 @@ View all collections ↗
 
     <!-- Load More -->
 
-    <div class="load-more-container">
+    <div class="load-more-container" id="loadMoreSentinel">
 
         <button class="load-more-btn" id="loadMoreBtn">
             Load More Images
@@ -372,9 +372,14 @@ ImageVerse
         <button id="zoomIn" type="button" aria-label="Zoom in">+</button>
         <button id="fullscreenLightbox" type="button" aria-label="Enter fullscreen">⛶ Fullscreen</button>
         <button id="downloadImage" type="button">⇩ Download</button>
+        <button id="shareImage" type="button">Share</button>
+        <button id="copyImageLink" type="button">Copy link</button>
     </div>
 
 </div>
+
+<button id="backToTop" class="back-to-top" type="button" aria-label="Back to top" aria-hidden="true">↑</button>
+<div id="toast" class="toast" role="status" aria-live="polite" aria-atomic="true"></div>
 
 </body>
 </html>
