@@ -1,232 +1,167 @@
-
-/* ==========================================
-   IMAGEVERSE - DYNAMIC GALLERY ENGINE
-========================================== */
-
-
-/* 1. CONFIGURATION */
-
-const galleryConfig = {
-    initialCount: 6,
-    loadCount: 3
-};
-
-
-/* 2. APPLICATION STATE */
-
+const galleryConfig = { initialCount: 9, loadCount: 6 };
 let visibleCount = galleryConfig.initialCount;
-
 let currentImages = [...images];
+let activeSort = "default";
+let favoritesOnly = false;
+let favoriteImageIds = new Set();
 
+try {
+    const savedFavorites = JSON.parse(localStorage.getItem("imageverse-favorites") || "[]");
+    if (Array.isArray(savedFavorites)) favoriteImageIds = new Set(savedFavorites);
+} catch {
+    favoriteImageIds = new Set();
+}
 
-/* 3. DOM ELEMENTS */
+const galleryElement = document.getElementById("galleryGrid");
+const imageCountElement = document.getElementById("imageCount");
+const loadMoreButton = document.getElementById("loadMoreBtn");
+const loadingElement = document.getElementById("galleryLoading");
+const sortSelect = document.getElementById("sortImages");
+const favoritesToggle = document.getElementById("favoritesToggle");
 
-const galleryElement =
-    document.getElementById("galleryGrid");
+function updateFavoriteCount() {
+    if (favoritesToggle) {
+        favoritesToggle.textContent = `${favoritesOnly ? "Viewing saved" : "Saved"} (${favoriteImageIds.size})`;
+    }
+}
 
-const imageCountElement =
-    document.getElementById("imageCount");
+function toggleFavorite(imageId) {
+    const wasSaved = favoriteImageIds.has(imageId);
+    if (favoriteImageIds.has(imageId)) favoriteImageIds.delete(imageId);
+    else favoriteImageIds.add(imageId);
 
-const loadMoreButton =
-    document.getElementById("loadMoreBtn");
+    try {
+        localStorage.setItem("imageverse-favorites", JSON.stringify([...favoriteImageIds]));
+    } catch {
+        // Favorites remain usable for this session if storage is unavailable.
+    }
+    updateFavoriteCount();
 
-const loadingElement =
-    document.getElementById("galleryLoading");
+    if (favoritesOnly) {
+        applyFilters();
+        return;
+    }
 
-const sortSelect =
-    document.getElementById("sortImages");
-
-
-/* 4. GENERATE IMAGE CARD */
+    const card = galleryElement.querySelector(`[data-image-id="${imageId}"]`);
+    const button = card?.querySelector(".favorite-toggle");
+    if (button) {
+        const isSaved = favoriteImageIds.has(imageId);
+        button.setAttribute("aria-pressed", String(isSaved));
+        button.setAttribute("aria-label", isSaved ? "Remove from saved photographs" : "Save photograph");
+        button.textContent = isSaved ? "♥" : "♡";
+        if (!wasSaved && isSaved) {
+            button.classList.remove("is-just-saved");
+            void button.offsetWidth;
+            button.classList.add("is-just-saved");
+            window.setTimeout(() => button.classList.remove("is-just-saved"), 500);
+        }
+    }
+}
 
 function createImageCard(image, index) {
-
     const card = document.createElement("article");
-
     card.className = `gallery-card ${image.size}`;
-
-    card.style.animationDelay = `${index * 60}ms`;
-
-    // Image element
+    card.classList.add("reveal-on-scroll");
+    card.style.animationDelay = `${Math.min(index * 45, 360)}ms`;
+    card.dataset.imageId = image.id;
+    card.tabIndex = 0;
+    card.setAttribute("aria-label", `Open ${image.title}`);
 
     const img = document.createElement("img");
-
+    img.addEventListener("load", () => card.classList.add("image-loaded"), { once: true });
+    img.addEventListener("error", () => card.classList.add("image-loaded"), { once: true });
     img.src = image.image;
-
     img.alt = image.title;
-
     img.loading = "lazy";
-
     img.decoding = "async";
 
-    // Image overlay
-
     const overlay = document.createElement("div");
-
     overlay.className = "gallery-overlay";
-
-    const category = document.createElement("span");
-
-    category.className = "image-category";
-
-    category.textContent = image.category;
-
-    const title = document.createElement("h3");
-
-    title.textContent = image.title;
-
-    const description = document.createElement("p");
-
-    description.textContent = image.description;
-
     const details = document.createElement("div");
-
     details.className = "image-details";
-
+    const category = document.createElement("span");
+    category.className = "image-category";
+    category.textContent = image.category;
+    const title = document.createElement("h3");
+    title.textContent = image.title;
+    const description = document.createElement("p");
+    description.textContent = image.description;
     details.append(category, title, description);
-
     overlay.appendChild(details);
 
-    // Image metadata footer
-
     const footer = document.createElement("div");
-
     footer.className = "gallery-card-footer";
-
     const photographer = document.createElement("span");
-
     photographer.textContent = image.photographer;
-
-    const arrow = document.createElement("span");
-
-    arrow.className = "image-arrow";
-
-    arrow.textContent = "↗";
-
-    footer.append(photographer, arrow);
-
-    // Assemble card
-
+    const favoriteButton = document.createElement("button");
+    const isSaved = favoriteImageIds.has(image.id);
+    favoriteButton.type = "button";
+    favoriteButton.className = "favorite-toggle";
+    favoriteButton.setAttribute("aria-pressed", String(isSaved));
+    favoriteButton.setAttribute("aria-label", isSaved ? "Remove from saved photographs" : "Save photograph");
+    favoriteButton.textContent = isSaved ? "♥" : "♡";
+    footer.append(photographer, favoriteButton);
     card.append(img, overlay, footer);
 
-    // Store image ID for future lightbox integration
-
-    card.dataset.imageId = image.id;
-
     return card;
-
 }
-
-
-/* 5. RENDER GALLERY */
 
 function renderGallery() {
-
-    galleryElement.innerHTML = "";
-
-    const visibleImages =
-        currentImages.slice(0, visibleCount);
-
+    galleryElement.replaceChildren();
     const fragment = document.createDocumentFragment();
-
-    visibleImages.forEach((image, index) => {
-
-        const card = createImageCard(image, index);
-
-        fragment.appendChild(card);
-
+    currentImages.slice(0, visibleCount).forEach((image, index) => {
+        fragment.appendChild(createImageCard(image, index));
     });
-
     galleryElement.appendChild(fragment);
 
-    updateGalleryInfo();
+    if (currentImages.length === 0) {
+        const empty = document.createElement("p");
+        empty.className = "gallery-empty";
+        empty.textContent = favoritesOnly
+            ? "No saved photographs match these filters yet. Save an image with the heart button."
+            : "No photographs match your search. Try another term or clear the filters.";
+        galleryElement.appendChild(empty);
+    }
 
+    imageCountElement.textContent = `${currentImages.length} ${currentImages.length === 1 ? "photograph" : "photographs"}`;
+    loadMoreButton.hidden = visibleCount >= currentImages.length;
+    updateFavoriteCount();
+    observeReveals(galleryElement);
 }
-
-
-/* 6. UPDATE GALLERY INFORMATION */
-
-function updateGalleryInfo() {
-
-    imageCountElement.textContent =
-        `${currentImages.length} photographs`;
-
-    const hasMore =
-        visibleCount < currentImages.length;
-
-    loadMoreButton.style.display =
-        hasMore ? "inline-flex" : "none";
-
-}
-
-
-/* 7. LOAD MORE IMAGES */
 
 function loadMoreImages() {
-
     loadMoreButton.disabled = true;
-
     loadingElement.classList.add("active");
-
-    setTimeout(() => {
-
+    window.setTimeout(() => {
         visibleCount += galleryConfig.loadCount;
-
         renderGallery();
-
         loadingElement.classList.remove("active");
-
         loadMoreButton.disabled = false;
-
-    }, 500);
-
+    }, 240);
 }
-
-
-/* 8. SORT IMAGES */
 
 function sortImages(sortType) {
-
-    const sortedImages = [...currentImages];
-
+    activeSort = sortType;
     if (sortType === "title") {
-
-        sortedImages.sort((a, b) =>
-            a.title.localeCompare(b.title)
-        );
-
+        currentImages.sort((a, b) => a.title.localeCompare(b.title));
+    } else if (sortType === "category") {
+        currentImages.sort((a, b) => a.category.localeCompare(b.category) || a.title.localeCompare(b.title));
+    } else {
+        const order = new Map(images.map((image, index) => [image.id, index]));
+        currentImages.sort((a, b) => order.get(a.id) - order.get(b.id));
     }
-
-    else if (sortType === "category") {
-
-        sortedImages.sort((a, b) =>
-            a.category.localeCompare(b.category)
-        );
-
-    }
-
-    currentImages = sortedImages;
-
     renderGallery();
-
 }
 
-
-/* 9. EVENT LISTENERS */
-
-loadMoreButton.addEventListener(
-    "click",
-    loadMoreImages
-);
-
-
-sortSelect.addEventListener("change", (event) => {
-
-    sortImages(event.target.value);
-
+galleryElement.addEventListener("click", event => {
+    const favoriteButton = event.target.closest(".favorite-toggle");
+    if (!favoriteButton) return;
+    event.preventDefault();
+    event.stopPropagation();
+    const card = favoriteButton.closest(".gallery-card");
+    toggleFavorite(Number(card.dataset.imageId));
 });
 
-
-/* 10. INITIALIZE GALLERY */
-
+loadMoreButton.addEventListener("click", loadMoreImages);
+sortSelect.addEventListener("change", event => sortImages(event.target.value));
 renderGallery();

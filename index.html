@@ -1,4 +1,3 @@
-<CodeBlock language="html" editable>
 <!DOCTYPE html>
 <html lang="en">
 <head>
@@ -12,13 +11,14 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 
-<link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Outfit:wght@400;500;600;700;800&display=swap"
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Space+Grotesk:wght@400;500;600;700&display=swap"
         rel="stylesheet">
 
 <!-- CSS -->
-<link rel="stylesheet" href="css/style.css">
-<link rel="stylesheet" href="css/responsive.css">
-<link rel="stylesheet" href="css/gallery.css">
+<link rel="stylesheet" href="CSS/style.css">
+<link rel="stylesheet" href="CSS/responsive.css">
+<link rel="stylesheet" href="CSS/gallery.css">
+<link rel="stylesheet" href="CSS/lightbox.css">
 
 </head>
 <body>
@@ -40,13 +40,13 @@ ImageVerse
 </ul>
 
 <div class="nav-actions">
-<button class="theme-toggle" id="themeToggle"
-                    aria-label="Toggle theme">☀</button>
+<button class="theme-toggle" id="themeToggle" type="button"
+                    aria-label="Switch to dark theme">☾</button>
 
 <a href="#gallery" class="nav-button">Explore Gallery ↗</a>
 
 <button class="menu-toggle" id="menuToggle"
-                    aria-label="Toggle navigation">☰</button>
+                    aria-label="Toggle navigation" aria-expanded="false">☰</button>
 </div>
 
 </nav>
@@ -87,12 +87,12 @@ View Categories
 
 <div class="hero-stats">
 <div>
-<h3>10K+</h3>
+        <h3>12</h3>
 <span>Visual Stories</span>
 </div>
 
 <div>
-<h3>50+</h3>
+        <h3>04</h3>
 <span>Collections</span>
 </div>
 
@@ -209,17 +209,6 @@ View all collections ↗
 
     <!--Search Bar--> 
 
-    <div class="search-container">
-    <input
-        type="text"
-        id="searchInput"
-        placeholder="Search images..."
-    >
-
-    <button id="searchBtn">Search</button>
-    </div>
-
-
     <!-- Gallery Toolbar -->
 
     <div class="gallery-toolbar">
@@ -251,8 +240,11 @@ View all collections ↗
     <input
         type="text"
         id="searchInput"
+        aria-label="Search photographs"
         placeholder="Search photographs..."
     >
+
+    <button id="searchBtn" type="button">Search</button>
 
     <select id="categoryFilter">
         <option value="All">All Categories</option>
@@ -265,7 +257,9 @@ View all collections ↗
         <option value="Food">Food</option>
     </select>
 
-    <button id="clearFilters">Clear Filters</button>
+    <button id="favoritesToggle" type="button" aria-pressed="false">Saved (0)</button>
+
+    <button id="clearFilters" type="button">Clear Filters</button>
 
     </div>
 
@@ -341,11 +335,46 @@ ImageVerse
 </footer>
 
 <!-- JavaScript -->
-<script src="js/data.js"></script>
-<script src="js/main.js"></script>
-<script src="js/gallery.js"></script>
-<script src="js/filter.js"></script>
+<script defer src="JS/data.js"></script>
+<script defer src="JS/main.js"></script>
+<script defer src="JS/gallery.js"></script>
+<script defer src="JS/filter.js"></script>
+<script defer src="JS/lightbox.js"></script>
+
+<!-- Lightbox -->
+<div id="lightbox" class="lightbox" role="dialog" aria-modal="true" aria-label="Photograph viewer" aria-hidden="true">
+
+    <button id="closeLightbox" class="lightbox-close">
+        &times;
+    </button>
+
+    <button id="prevImage" class="lightbox-nav prev">
+        &#10094;
+    </button>
+
+    <div class="lightbox-content">
+
+        <img id="lightboxImage" src="" alt="">
+
+        <div class="lightbox-info">
+            <h3 id="lightboxTitle"></h3>
+            <p id="imageCounter"></p>
+        </div>
+
+    </div>
+
+    <button id="nextImage" class="lightbox-nav next">
+        &#10095;
+    </button>
+
+    <div class="lightbox-controls">
+        <button id="zoomOut" type="button" aria-label="Zoom out">−</button>
+        <button id="zoomIn" type="button" aria-label="Zoom in">+</button>
+        <button id="fullscreenLightbox" type="button" aria-label="Enter fullscreen">⛶ Fullscreen</button>
+        <button id="downloadImage" type="button">⇩ Download</button>
+    </div>
+
+</div>
 
 </body>
 </html>
-</CodeBlock>

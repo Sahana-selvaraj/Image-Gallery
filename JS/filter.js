@@ -2,65 +2,60 @@ const searchInput = document.getElementById("searchInput");
 const categoryFilter = document.getElementById("categoryFilter");
 const clearFilters = document.getElementById("clearFilters");
 const searchBtn = document.getElementById("searchBtn");
+const favoritesFilterButton = document.getElementById("favoritesToggle");
 
 function applyFilters() {
-
-    const searchText = searchInput.value.toLowerCase();
+    const searchText = searchInput.value.trim().toLocaleLowerCase();
     const selectedCategory = categoryFilter.value;
 
-    currentImages = images.filter((image) => {
-
-        const matchesSearch =
-            image.title.toLowerCase().includes(searchText);
-
-        const matchesCategory =
-            selectedCategory === "All" ||
-            image.category === selectedCategory;
-
-        return matchesSearch && matchesCategory;
+    currentImages = images.filter(image => {
+        const searchableText = `${image.title} ${image.category} ${image.description} ${image.photographer}`.toLocaleLowerCase();
+        const matchesSearch = searchableText.includes(searchText);
+        const matchesCategory = selectedCategory === "All" || image.category === selectedCategory;
+        const matchesFavorite = !favoritesOnly || favoriteImageIds.has(image.id);
+        return matchesSearch && matchesCategory && matchesFavorite;
     });
 
+    if (activeSort === "title") {
+        currentImages.sort((a, b) => a.title.localeCompare(b.title));
+    } else if (activeSort === "category") {
+        currentImages.sort((a, b) => a.category.localeCompare(b.category) || a.title.localeCompare(b.title));
+    }
     visibleCount = galleryConfig.initialCount;
-
     renderGallery();
 }
 
 searchInput.addEventListener("input", applyFilters);
-
+searchBtn.addEventListener("click", applyFilters);
+searchInput.addEventListener("keydown", event => {
+    if (event.key === "Enter") applyFilters();
+});
 categoryFilter.addEventListener("change", applyFilters);
-
 clearFilters.addEventListener("click", () => {
-
     searchInput.value = "";
     categoryFilter.value = "All";
-
-    currentImages = [...images];
-    visibleCount = galleryConfig.initialCount;
-
-    renderGallery();
-
+    activeSort = "default";
+    document.getElementById("sortImages").value = "default";
+    favoritesOnly = false;
+    favoritesFilterButton.setAttribute("aria-pressed", "false");
+    applyFilters();
 });
 
-function searchImages() {
-    const searchText = searchInput.value.toLowerCase();
+favoritesFilterButton.addEventListener("click", () => {
+    favoritesOnly = !favoritesOnly;
+    favoritesFilterButton.setAttribute("aria-pressed", String(favoritesOnly));
+    updateFavoriteCount();
+    visibleCount = galleryConfig.initialCount;
+    applyFilters();
+});
 
-    const filteredImages = images.filter(image =>
-        image.title.toLowerCase().includes(searchText)
-    );
-
-    if (filteredImages.length === 0) {
-        document.getElementById("gallery").innerHTML =
-            "<h2>No images found!</h2>";
-        return;
-    }
-
-    renderGallery(filteredImages);
-}
-
-searchBtn.addEventListener("click", searchImages);
-
-searchInput.addEventListener("keyup", function(event) {
-    if (event.key === "Enter") {
-        searchImages();
-    }
+document.querySelectorAll(".collection-card").forEach(card => {
+    card.addEventListener("click", () => {
+        const category = card.querySelector("h3")?.textContent.trim();
+        const matchingCategory = category === "Portraits" ? "People" : category;
+        if ([...categoryFilter.options].some(option => option.value === matchingCategory)) {
+            categoryFilter.value = matchingCategory;
+            applyFilters();
+        }
+    });
 });
